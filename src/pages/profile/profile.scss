@@ -1,0 +1,39 @@
+.profile-page {
+  // Ghi đè style của react-tabs
+  .react-tabs__tab-list {
+    border-bottom: none !important;
+    margin: 0;
+  }
+
+  .react-tabs__tab {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+
+    &:focus {
+      box-shadow: none;
+      outline: none;
+    }
+
+    // Khi tab được chọn
+    &.react-tabs__tab--selected {
+      background-color: #f8f9fa; // bg-light
+      color: #dc3545; // text-danger
+      border-left: 4px solid #dc3545; // Viền đỏ bên trái
+      font-weight: 600;
+    }
+  }
+
+  // Tiện ích con trỏ
+  .cursor-pointer {
+    cursor: pointer;
+  }
+}
+.btn-avatar {
+  background-color: rgba(0, 0, 0, 0.3);
+  transition: 0.3s ease opacity;
+  opacity: 0;
+  &:hover {
+    opacity: 1;
+  }
+}
