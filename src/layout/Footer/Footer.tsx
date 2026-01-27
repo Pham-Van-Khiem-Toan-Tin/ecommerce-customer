@@ -14,25 +14,25 @@ const Footer = () => {
                         </div>
                         <div className='f-body-2xs text-wrap'>Điểm đến cuối cùng cho thiết bị chơi game, laptop hiệu năng cao và phụ kiện cao cấp. Nâng cấp trải nghiệm của bạn ngay hôm nay.</div>
                         <div className='d-flex align-items-center gap-2'>
-                            <Link to="/" className='btn-social'><RiFacebookFill size={16} /></Link>
-                            <Link to="/" className='btn-social'><RiTwitterLine size={16} /></Link>
-                            <Link to="/" className='btn-social'><RiInstagramLine  size={16}/></Link>
+                            <a href="https://www.facebook.com/khiem2k1/" className='btn-social'><RiFacebookFill size={16} /></a>
+                            <Link to="/" className='btn-social'><RiTwitterLine  size={16}/></Link>
+                            <a href="https://www.instagram.com/phamkhiem2712/" className='btn-social'><RiInstagramLine size={16} /></a>
                         </div>
                     </div>
                     <div>
                         <div className='text-uppercase f-medium f-body text-nowrap text-white'>Chăm Sóc Khách Hàng</div>
                         <div className='mt-3 d-flex flex-column gap-2'>
-                            <Link to="/">Trung tâm trợ giúp</Link>
-                            <Link to="/">Lịch sử đơn hàng</Link>
-                            <Link to="/">Liên hệ</Link>
+                            <Link to="/help-center">Trung tâm trợ giúp</Link>
+                            <Link to="/profile/orders">Lịch sử đơn hàng</Link>
+                            <Link to="/contact">Liên hệ</Link>
                         </div>
                     </div>
                     <div>
                         <div className='text-uppercase f-medium f-body text-nowrap text-white'>Về chúng tôi</div>
                         <div className='mt-3 d-flex flex-column gap-2'>
                             <Link to="/">Câu chuyện thương hiệu</Link>
-                            <Link to="/">Chính sách bảo mật</Link>
-                            <Link to="/">Hệ thống cửa hàng</Link>
+                            <Link to="/privacy-policy">Chính sách bảo mật</Link>
+                            <Link to="/stores">Hệ thống cửa hàng</Link>
                         </div>
                     </div>
                     <div>
@@ -47,7 +47,7 @@ const Footer = () => {
                 </div>
                 <div className='d-flex flex-column flex-md-row align-items-center justify-content-between mt-3'>
                     <span className='f-body-2xs'>© 2024 TechZone Elite. Bảo lưu mọi quyền.</span>
-                    <Link className='' to="/">Điều khoản dịch vụ</Link>
+                    <Link className='/terms' to="/">Điều khoản dịch vụ</Link>
                 </div>
             </div>
         </div>

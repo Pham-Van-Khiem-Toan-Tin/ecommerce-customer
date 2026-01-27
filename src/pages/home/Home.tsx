@@ -44,7 +44,7 @@ const Home = () => {
       <div className="container-xl">
         {/* 1. Hero Section */}
         <div className="row hero-section mb-4 mx-0">
-          <div className="menu-wrapper h-100">
+          <div className="menu-wrapper">
             <MegaMenu />
           </div>
 

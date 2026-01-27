@@ -28,7 +28,7 @@ export interface IOrderDetailsResponse {
     orderId: string;
     orderNumber: string;
     createdAt: string;
-    status: 'PENDING' | 'CONFIRMED' | 'PAID' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED';
+    status: 'PENDING' | 'CONFIRMED' | 'PAID' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED' | 'COMPLETED' | 'EXPIRED' | 'RETURNED' | 'OUT_OF_STOCK';
     finalAmount: number;
     paymentMethod: string;
     paymentStatus: string;

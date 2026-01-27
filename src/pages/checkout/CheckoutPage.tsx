@@ -20,7 +20,7 @@ import type { IUserAddressRequest } from "../../types/location.type";
 import { FiCheck } from "react-icons/fi";
 import { useCreateOrderMutation } from "../../features/order/order.api";
 import { useAppDispatch } from "../../store/hook";
-import QrPaymentModal from "./QrPaymentModal";
+import QrPaymentModal, { type QrModalProps } from "./QrPaymentModal";
 
 interface ICheckoutForm {
     addressId: string;
@@ -30,22 +30,38 @@ interface ICheckoutForm {
 
 const CheckoutPage = () => {
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
+    const [isProcessing, setIsProcessing] = useState(false);
 
     // ---- 1. LẤY DỮ LIỆU TỪ CÁC SERVICE ----
     const { data: cart, isLoading: isCartLoading } = useGetMyCartQuery();
     const { data: addresses = [], isLoading: isAddrLoading } = useGetMyAddressesQuery();
     const { data: wallet } = useGetMyWalletQuery();
-    const dispatch = useAppDispatch();
-    // ---- 2. SETUP FORM ----
+    const { data: provinces = [] } = useGetProvincesQuery();
+
+    const [triggerDistricts, { data: districts = [] }] = useLazyGetDistrictsQuery();
+    const [triggerWards, { data: wards = [] }] = useLazyGetWardsQuery();
+    const [createAddress] = useCreateUserAddressMutation();
+    const [createOrder] = useCreateOrderMutation();
+
+    // ---- 2. STATE QUẢN LÝ MODAL ----
+    const [showAddrModal, setShowAddrModal] = useState(false);
+    const [isSubmittingAddr, setIsSubmittingAddr] = useState(false);
+    const [qrModalInfo, setQrModalInfo] = useState({
+        show: false,
+        paymentUrl: "",
+        orderNo: "",
+        amount: 0,
+        expiresAt: "",
+    });
+
+    // ---- 3. SETUP FORM CHÍNH ----
     const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<ICheckoutForm>({
-        defaultValues: {
-            paymentMethod: "COD"
-        }
+        defaultValues: { paymentMethod: "COD" }
     });
 
     const watchFields = watch();
 
-    // Khởi tạo địa chỉ mặc định khi dữ liệu addresses tải xong
     useEffect(() => {
         if (addresses.length > 0 && !watchFields.addressId) {
             const defaultAddr = addresses.find(a => a.isDefault) || addresses[0];
@@ -53,37 +69,34 @@ const CheckoutPage = () => {
         }
     }, [addresses, setValue, watchFields.addressId]);
 
-    // ---- 3. TÍNH TOÁN CHI PHÍ ----
+    // ---- 4. TÍNH TOÁN CHI PHÍ ----
     const subTotal = cart?.totalPrice || 0;
     const tax = subTotal * 0.08;
     const total = subTotal + tax;
-
-    // Kiểm tra tồn kho từ CartResponse
     const hasStockError = cart?.items.some(item => item.isOutOfStock);
-
-    // Kiểm tra số dư ví nếu chọn thanh toán bằng ví
     const isWalletBalanceEnough = wallet ? wallet.balance >= total : false;
-    const { data: provinces = [] } = useGetProvincesQuery();
-    const [triggerDistricts, { data: districts = [] }] = useLazyGetDistrictsQuery();
-    const [triggerWards, { data: wards = [] }] = useLazyGetWardsQuery();
-    const [createAddress] = useCreateUserAddressMutation();
-    const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
-    const [showAddrModal, setShowAddrModal] = useState(false);
-    const [isSubmittingAddr, setIsSubmittingAddr] = useState(false);
 
-    // ---- 2. REACT HOOK FORM CHO ĐỊA CHỈ ----
-    const {
-        register: regAddr,
-        handleSubmit: handleAddrSubmit,
-        setValue: setAddrValue,
-        reset: resetAddr,
-        formState: { errors: addrErrors }
-    } = useForm<IUserAddressRequest>({
-        defaultValues: { type: "HOME", isDefault: false }
-    });
-    const [qrModalInfo, setQrModalInfo] = useState<{ show: boolean, url: string, orderNo: string, amount: number }>({
-        show: false, url: "", orderNo: "", amount: 0
-    });
+    // ---- 5. XỬ LÝ THANH TOÁN (SSE) ----
+    const watchPaymentSuccess = (orderNumber: string) => {
+        // Chỉ lắng nghe sự kiện THÀNH CÔNG sau khi đã có mã QR
+        const eventSource = new EventSource(
+            `http://localhost:8081/api/orders/customer-order/sse/${orderNumber}`,
+            { withCredentials: true }
+        );
+
+        eventSource.addEventListener("PAYMENT_SUCCESS", () => {
+            toast.success("Thanh toán thành công!");
+            eventSource.close();
+            setQrModalInfo(prev => ({ ...prev, show: false }));
+            navigate(`/order-success?orderNo=${orderNumber}&status=success`);
+        });
+
+        eventSource.onerror = () => {
+            eventSource.close();
+        };
+    };
+
+    // ---- 6. SUBMIT ĐẶT HÀNG ----
     const onOrderSubmit = async (data: ICheckoutForm) => {
         if (hasStockError) {
             toast.error("Giỏ hàng có sản phẩm hết hàng!");
@@ -91,58 +104,68 @@ const CheckoutPage = () => {
         }
 
         try {
-            // Gọi API đặt hàng
-            console.log(data);
-            
-            const { orderNumber, paymentMethod, paymentUrl } = await createOrder(data).unwrap();
-            console.log({paymentMethod});
-            
+            setIsProcessing(true);
+
+            // 1. Gọi API tạo đơn - Bây giờ nhận về đầy đủ paymentUrl
+            const response = await createOrder(data).unwrap();
+            const { orderNumber, paymentMethod, paymentUrl } = response;
+
+            // 2. Xóa giỏ hàng local để tránh đặt trùng
             dispatch(
                 cartApi.util.updateQueryData('getMyCart', undefined, (draft) => {
-                    // Draft chính là dữ liệu hiện tại trong cache
-                    if (draft) {
-                        draft.items = [];
-                        draft.totalPrice = 0;
-                        // Cập nhật bất kỳ trường nào khác bạn có trong CartResponse
-                    }
+                    if (draft) { draft.items = []; draft.totalPrice = 0; }
                 })
             );
-            if (paymentMethod === "BANK" && paymentUrl) {
-                setQrModalInfo({
-                    show: true,
-                    url: paymentUrl,
-                    orderNo: orderNumber,
-                    amount: total // Biến 'total' đã tính ở trên
-                });
-                return;
+
+            // 3. Điều phối theo phương thức thanh toán
+            switch (paymentMethod) {
+                case "VNPAY":
+                    if (paymentUrl) window.location.href = paymentUrl;
+                    break;
+
+                case "BANK":
+                    setQrModalInfo({
+                        show: true,
+                        paymentUrl: paymentUrl || "",
+                        orderNo: orderNumber,
+                        amount: total,
+                        // Nếu backend chưa trả expiresAt, ta giả định 15 phút từ bây giờ
+                        expiresAt: new Date(Date.now() + 15 * 60000).toISOString(), 
+                    });
+                    // Bắt đầu "hóng" tin nhắn thành công qua SSE
+                    watchPaymentSuccess(orderNumber);
+                    break;
+
+                default: // COD hoặc WALLET thành công ngay
+                    toast.success("Đặt hàng thành công!");
+                    navigate(`/order-success?orderNo=${orderNumber}&status=success`);
             }
-            if (paymentMethod === "VNPAY" && paymentUrl) {
-                toast.info("Đang chuyển hướng đến cổng thanh toán VNPAY...");
-                window.location.href = paymentUrl;
-                return;
-            }
-            toast.success("Đặt hàng thành công!");
-            // Chuyển hướng sang trang lịch sử đơn hàng hoặc trang thành công
-            navigate(`/order-success?orderNo=${orderNumber}&status=success`);
+
         } catch (err: any) {
             toast.error(err?.data?.message || "Đặt hàng thất bại, vui lòng thử lại.");
+        } finally {
+            setIsProcessing(false);
         }
     };
-    // ---- 3. LOGIC CASCADING SELECT TRONG MODAL ----
-    const onProvinceChange = (e) => {
+
+    // ---- 7. LOGIC THÊM ĐỊA CHỈ MỚI ----
+    const { register: regAddr, handleSubmit: handleAddrSubmit, setValue: setAddrValue, reset: resetAddr, formState: { errors: addrErrors } } = useForm<IUserAddressRequest>({
+        defaultValues: { type: "HOME", isDefault: false }
+    });
+
+    const onProvinceChange = (e: any) => {
         const code = e.target.value;
-        setAddrValue("districtCode", "");
-        setAddrValue("wardCode", "");
+        setAddrValue("districtCode", ""); setAddrValue("wardCode", "");
         if (code) triggerDistricts(code);
     };
 
-    const onDistrictChange = (e) => {
+    const onDistrictChange = (e: any) => {
         const code = e.target.value;
         setAddrValue("wardCode", "");
         if (code) triggerWards(code);
     };
 
-    const onSubmitNewAddress = async (data) => {
+    const onSubmitNewAddress = async (data: IUserAddressRequest) => {
         setIsSubmittingAddr(true);
         try {
             await createAddress(data).unwrap();
@@ -150,11 +173,12 @@ const CheckoutPage = () => {
             setShowAddrModal(false);
             resetAddr();
         } catch (err) {
-            toast.error("Không thể thêm địa chỉ, vui lòng thử lại.");
+            toast.error("Không thể thêm địa chỉ.");
         } finally {
             setIsSubmittingAddr(false);
         }
     };
+
     if (isCartLoading || isAddrLoading) return <div className="p-5 text-center"><Spinner animation="border" variant="danger" /></div>;
 
     return (
@@ -274,7 +298,7 @@ const CheckoutPage = () => {
 
                     {/* === CỘT PHẢI: TÓM TẮT ĐƠN HÀNG === */}
                     <div className="col-lg-4">
-                        <div className="order-summary-card shadow-sm sticky-top" style={{ top: '20px' }}>
+                        <div className="order-summary-card shadow-sm sticky-top" style={{ top: '120px' }}>
                             <h5 className="fw-bold mb-4">ĐƠN HÀNG</h5>
 
                             <div className="order-items-list mb-4">
@@ -320,10 +344,10 @@ const CheckoutPage = () => {
 
                             <button
                                 type="submit"
-                                className="btn btn-primary-brand w-100 mt-4 py-3 fw-bold fs-5 shadow"
-                                disabled={isCreatingOrder || hasStockError || (watchFields.paymentMethod === 'WALLET' && !isWalletBalanceEnough)}
+                                className="btn btn-danger w-100 mt-4 py-3 fw-bold"
+                                disabled={isProcessing || hasStockError || (watchFields.paymentMethod === 'WALLET' && !isWalletBalanceEnough)}
                             >
-                                ĐẶT HÀNG NGAY
+                                {isProcessing ? <><Spinner size="sm" /> ĐANG XỬ LÝ...</> : "ĐẶT HÀNG NGAY"}
                             </button>
 
                             <Link to="/cart" className="back-to-cart d-flex align-items-center justify-content-center mt-3 text-muted text-decoration-none small">
@@ -334,11 +358,9 @@ const CheckoutPage = () => {
                 </div>
             </form>
             <QrPaymentModal
-                show={qrModalInfo.show}
+                {...qrModalInfo}
                 onHide={() => setQrModalInfo(prev => ({ ...prev, show: false }))}
-                paymentUrl={qrModalInfo.url}
-                orderNo={qrModalInfo.orderNo}
-                amount={qrModalInfo.amount}
+
             />
             <Modal
                 show={showAddrModal}

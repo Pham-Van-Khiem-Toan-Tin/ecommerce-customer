@@ -70,8 +70,8 @@ const Header = () => {
             <span className="d-inline-block ms-3">Hotline: 1800-TECH-ZONE</span>
           </div>
           <div className="text-light">
-            <Link to="/" className="me-2">Tra cứu đơn hàng</Link>
-            <Link to="/">Tin công nghệ</Link>
+            <Link to="/profile/orders" className="me-2">Tra cứu đơn hàng</Link>
+            {/* <Link to="/">Tin công nghệ</Link> */}
           </div>
         </div>
       </div>

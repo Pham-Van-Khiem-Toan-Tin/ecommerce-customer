@@ -55,8 +55,9 @@ const WalletPage = () => {
 
         if (status) {
             if (status === "success") {
-                toast.success("Nạp tiền thành công!");
-
+                toast.success("Nạp tiền thành công!", {
+                    toastId: "deposit-success-toast" // ID duy nhất
+                });
                 // CHỈ REFETCH KHI QUERY ĐÃ ĐƯỢC KHỞI TẠO
                 if (wallet) {
                     refetchWallet();
@@ -158,8 +159,8 @@ const WalletPage = () => {
                                 <h2 className="fw-bold mb-4">{formatCurrency(wallet?.balance)}</h2>
                             )}
                             <div className="d-grid gap-2">
-                                <button className="btn btn-light fw-bold" 
-                                    style={{ color: 'var(--brand-500)' }} 
+                                <button className="btn btn-light fw-bold"
+                                    style={{ color: 'var(--brand-500)' }}
                                     onClick={() => setActiveTab('deposit')}>
                                     <RiAddCircleFill className="me-1" /> Nạp ngay
                                 </button>
@@ -200,7 +201,7 @@ const WalletPage = () => {
                                     </div>
                                     <div className="d-flex flex-wrap gap-2">
                                         {[50000, 100000, 200000, 500000, 1000000].map((val) => (
-                                            <button key={val} 
+                                            <button key={val}
                                                 className={`btn btn-sm ${Number(amount) === val ? 'btn-primary-brand' : 'btn-outline-secondary'}`}
                                                 onClick={() => setAmount(val.toString())}>
                                                 {val / 1000}k
@@ -214,7 +215,7 @@ const WalletPage = () => {
                                     <div className="row g-3">
                                         <div className="col-md-6">
                                             <div className={`p-3 border rounded-3 cursor-pointer d-flex align-items-center ${paymentMethod === 'vnpay' ? 'border-primary' : ''}`}
-                                                style={{ 
+                                                style={{
                                                     cursor: 'pointer',
                                                     borderColor: paymentMethod === 'vnpay' ? 'var(--brand-500)' : 'var(--neutral-200)',
                                                     backgroundColor: paymentMethod === 'vnpay' ? 'var(--brand-50)' : 'transparent'
@@ -226,7 +227,7 @@ const WalletPage = () => {
                                         </div>
                                         <div className="col-md-6">
                                             <div className={`p-3 border rounded-3 cursor-pointer d-flex align-items-center ${paymentMethod === 'sepay' ? 'border-primary' : ''}`}
-                                                style={{ 
+                                                style={{
                                                     cursor: 'pointer',
                                                     borderColor: paymentMethod === 'sepay' ? 'var(--brand-500)' : 'var(--neutral-200)',
                                                     backgroundColor: paymentMethod === 'sepay' ? 'var(--brand-50)' : 'transparent'
@@ -316,8 +317,8 @@ const WalletPage = () => {
                                                     </li>
                                                     {[...Array(totalPages)].map((_, i) => (
                                                         <li key={i} className={`page-item ${page === i + 1 ? 'active' : ''}`}>
-                                                            <button 
-                                                                className="page-link" 
+                                                            <button
+                                                                className="page-link"
                                                                 onClick={() => setPage(i + 1)}
                                                                 style={page === i + 1 ? { backgroundColor: 'var(--brand-500)', borderColor: 'var(--brand-500)' } : { color: 'var(--brand-500)' }}>
                                                                 {i + 1}

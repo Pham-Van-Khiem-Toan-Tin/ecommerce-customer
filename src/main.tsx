@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles/main.scss";
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import Home from './pages/home/Home.tsx';
 import { Provider } from 'react-redux';
 import { store } from './store/store.ts';
@@ -20,6 +20,13 @@ import WishList from './pages/wishlist/WishList.tsx';
 import WalletPage from './pages/wallet/WalletPage.tsx';
 import CheckoutPage from './pages/checkout/CheckoutPage.tsx';
 import OrderSuccessPage from './pages/order-success/OrderSuccessPage.tsx';
+import MyOrdersPage from './pages/order/OrderPage.tsx';
+import AddressBook from './pages/profile/AdressBook.tsx';
+import MyProfile from './pages/profile/MyProfile.tsx';
+import HelpCenter from './pages/helpcenter/HelpCenter.tsx';
+import ContactPage from './pages/contact/ContactPage.tsx';
+import Stores from './pages/stores/Stores.tsx';
+import Privacy from './pages/privacy/Privacy.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -28,8 +35,12 @@ export const router = createBrowserRouter([
       // PUBLIC
       { path: "/", element: <Home /> },
       { path: "/p/:slug", element: <ProductDetailPage /> },
-      {path: "/q/:categoryPath/*", element: <ProductList />},
-      {path: "/search", element: <ProductList />},
+      { path: "/q/:categoryPath/*", element: <ProductList /> },
+      { path: "/search", element: <ProductList /> },
+      { path: "/help-center", element: <HelpCenter /> },
+      { path: "/contact", element: <ContactPage /> },
+      { path: "/stores", element: <Stores /> },
+      { path: "/privacy-policy", element: <Privacy /> },
 
 
       // 401/403 vẫn có menu (vì nằm trong ShopLayout)
@@ -61,7 +72,12 @@ export const router = createBrowserRouter([
           // // ADMIN theo permission
           {
             element: <PermissionRoute allow={["VIEW_CUSTOMER_PROFILE"]} />,
-            children: [{ path: "/profile", element: <Profile /> }],
+            children: [{ path: "/profile", element: <Profile />, children: [
+              {index: true, element: <Navigate  to="account" replace />},
+              {path: "account", element: <MyProfile />},
+              {path: "orders", element: <MyOrdersPage />},
+              {path: "address", element: <AddressBook />}
+            ] }],
           },
           {
             element: <PermissionRoute allow={["VIEW_CART"]} />,

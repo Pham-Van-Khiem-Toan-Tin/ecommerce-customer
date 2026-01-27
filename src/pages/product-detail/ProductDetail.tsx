@@ -48,8 +48,6 @@ const ProductDetailPage = () => {
     const productId = data?.id;
     const {
         data: related,
-        isLoading: relatedLoading,
-        isError: relatedError,
     } = useGetRelatedProductQuery(
         { productId: productId ?? "", limit: 8 },
         { skip: !productId }
